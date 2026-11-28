@@ -1,0 +1,117 @@
+from database import Databasedep
+from schemas.usersschema import PostUsers, Users, LoginUsers
+from sqlalchemy import select, or_
+from models.usermodel import Usersmodel
+from pydantic import BaseModel
+from pwdlib import PasswordHash
+from fastapi import HTTPException
+import jwt
+from datetime import datetime, timedelta, timezone
+from fastapi import Request, Response
+
+hash_pass = PasswordHash.recommended()
+
+SECRET_KEY = "secret_key"
+ALGORITHM = "HS256"
+
+
+def create_jwt(user_id, email, response: Response):
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=30),
+    }
+    token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        expires=datetime.now(timezone.utc) + timedelta(minutes=30),
+        httponly=True,
+        samesite="lax",
+    )
+    return token
+
+
+def validation_jwt(request: Request):
+    try:
+        token = request.cookies.get("access_token")
+        if token is None:
+            raise HTTPException(401, "Not token")
+        payload = jwt.decode(token, SECRET_KEY, algorithms=ALGORITHM)
+        if payload is None:
+            raise HTTPException(401, "pls login")
+        return payload["email"]
+    except jwt.PyJWTError:
+        raise HTTPException(401, "Токен не прошле проверку")
+
+
+def hashed_password(password: str) -> str:
+    return hash_pass.hash(password)
+
+
+def verify_password(plain_password: str, hash_password: str) -> bool:
+    return hash_pass.verify(plain_password, hash_password)
+
+
+def all_user_from_db(db: Databasedep):
+    query = select(Usersmodel)
+    execute = db.execute(query)
+    result = execute.scalars().all()
+
+    return result
+
+
+def user_for_patch_name(username, db: Databasedep):
+    query = select(Usersmodel).where(Usersmodel.username == username)
+
+    execute = db.execute(query)
+    result = execute.scalar()
+
+    return result
+
+
+def user_from_db(email, username, db: Databasedep):
+    query = select(Usersmodel).where(
+        or_(Usersmodel.email == email, Usersmodel.username == username)
+    )
+    execute = db.execute(query)
+    result = execute.scalar()
+
+    return result
+
+
+def user_email(email, db: Databasedep):
+    query = select(Usersmodel).where(Usersmodel.email == email)
+    execute = db.execute(query)
+    result = execute.scalar()
+
+    if result is None:
+        raise HTTPException(404, "Not found")
+
+    return result
+
+
+def login_user(email, password, db: Databasedep):
+    query = select(Usersmodel).where(Usersmodel.email == email)
+    execute = db.execute(query)
+    result = execute.scalar()
+
+    if result is None:
+        raise HTTPException(401, "Неверная почта")
+    if not verify_password(password, result.password):
+        raise HTTPException(401, "Неверный пароль")
+
+    return result
+
+
+def register_in_db(request_body: PostUsers, db: Databasedep):
+    create_users = request_body.model_dump(exclude={"password"})
+    db_users = Usersmodel(
+        **create_users, password=hashed_password(request_body.password)
+    )
+
+    db.add(db_users)
+    db.commit()
+    db.refresh(db_users)
+
+    return db_users
