@@ -1,5 +1,5 @@
 from database import Databasedep
-from schemas.usersschema import PostUsers, Users, LoginUsers
+from schemas.usersschema import PostUsers, Users, LoginUsers, Roles
 from sqlalchemy import select, or_
 from models.usermodel import Usersmodel
 from pydantic import BaseModel
@@ -8,17 +8,20 @@ from fastapi import HTTPException
 import jwt
 from datetime import datetime, timedelta, timezone
 from fastapi import Request, Response
+from typing import Annotated
 
 hash_pass = PasswordHash.recommended()
+EMAIL_ADMIN = ["mr.frekk@gmail.com", "ogrmr85@gmail.com"]
 
 SECRET_KEY = "secret_key"
 ALGORITHM = "HS256"
 
 
-def create_jwt(user_id, email, response: Response):
+def create_jwt(user_id, email, role, response: Response):
     payload = {
         "sub": str(user_id),
         "email": email,
+        "role": role,
         "exp": datetime.now(timezone.utc) + timedelta(minutes=30),
     }
     token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
@@ -37,10 +40,10 @@ def validation_jwt(request: Request):
         token = request.cookies.get("access_token")
         if token is None:
             raise HTTPException(401, "Not token")
-        payload = jwt.decode(token, SECRET_KEY, algorithms=ALGORITHM)
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         if payload is None:
             raise HTTPException(401, "pls login")
-        return payload["email"]
+        return payload["email"], payload["role"]
     except jwt.PyJWTError:
         raise HTTPException(401, "Токен не прошле проверку")
 
@@ -105,9 +108,12 @@ def login_user(email, password, db: Databasedep):
 
 
 def register_in_db(request_body: PostUsers, db: Databasedep):
+    role_user = "default_user"
+    if request_body.email in EMAIL_ADMIN:
+        role_user = "superadmin"
     create_users = request_body.model_dump(exclude={"password"})
     db_users = Usersmodel(
-        **create_users, password=hashed_password(request_body.password)
+        **create_users, password=hashed_password(request_body.password), role=role_user
     )
 
     db.add(db_users)

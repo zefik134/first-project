@@ -1,6 +1,7 @@
 from database import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey
+from schemas.ordersschema import Status
 
 
 class Usersmodel(Base):
@@ -9,6 +10,9 @@ class Usersmodel(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     username: Mapped[str] = mapped_column(unique=True)
     email: Mapped[str] = mapped_column(unique=True)
+    role: Mapped[str] = mapped_column(
+        default="default_user", server_default="default_user"
+    )
     age: Mapped[str]
     city: Mapped[str]
     password: Mapped[str]
@@ -22,6 +26,8 @@ class Ordersmodel(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str]
+    status: Mapped[str] = mapped_column(default=Status.NEW, server_default=Status.NEW)
     user_id: Mapped[int] = mapped_column(ForeignKey("Users.id"))
+    courier_id: Mapped[int] = mapped_column(ForeignKey("Users.id"), nullable=True)
 
     owners: Mapped["Usersmodel"] = relationship(back_populates="orders")

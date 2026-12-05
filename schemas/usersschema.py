@@ -1,4 +1,11 @@
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
+from enum import Enum
+
+
+class Roles(str, Enum):
+    USER = "default_user"
+    SUPERADMIN = "superadmin"
+    COURIER = "courier"
 
 
 class Users(BaseModel):
@@ -33,3 +40,7 @@ class PatchPassword(BaseModel):
     new_password: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PatchRole(BaseModel):
+    role: Roles
