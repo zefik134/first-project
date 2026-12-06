@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Response, Request
+from fastapi import APIRouter, HTTPException, Depends, Response
 from database import Databasedep
 from schemas.usersschema import (
     PostUsers,
@@ -21,8 +21,9 @@ from service.userservice import (
     verify_password,
     hashed_password,
 )
-from datetime import datetime, timezone, timedelta
+from sqlalchemy import update
 from models.usermodel import Usersmodel
+from sqlalchemy.exc import IntegrityError
 
 users = APIRouter(prefix="/users", tags=["users"])
 
@@ -30,12 +31,6 @@ users = APIRouter(prefix="/users", tags=["users"])
 @users.get("/get_all")
 def users_get(db: Databasedep):
     return all_user_from_db(db)
-
-
-@users.get("/token_validation")
-def get_user_from_token(db: Databasedep, token=Depends(validation_jwt)):
-    email, _ = token
-    return user_email(email, db)
 
 
 @users.post("/register", response_model=PostUsers)
@@ -69,9 +64,11 @@ def patch_user(payload: PatchUsers, db: Databasedep, token=Depends(validation_jw
 
     for key, value in slovar.items():
         setattr(current_email, key, value)
-
-    db.commit()
-    db.refresh(current_email)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Такой пользователь уже есть")
 
     return current_email
 
@@ -100,9 +97,15 @@ def role_patch(
 ):
     _, role = token
     if role != Roles.SUPERADMIN:
-        raise HTTPException(401, "Недостаточно прав")
-    current_user = user_email(email, db)
-    current_user.role = payload.role
+        raise HTTPException(403, "Недостаточно прав")
+    stmt = (
+        update(Usersmodel)
+        .where(Usersmodel.email == email)
+        .values(role=payload.role)
+        .returning(Usersmodel)
+    )
+    updater_user = db.execute(stmt).scalar_one_or_none()
     db.commit()
-    db.refresh(current_user)
-    return current_user
+    if updater_user is None:
+        raise HTTPException(404, "Пользователь не найден")
+    return updater_user

@@ -3,16 +3,17 @@ from service.userservice import validation_jwt
 from database import Databasedep
 from service.userservice import user_email
 from models.usermodel import Ordersmodel
-from schemas.ordersschema import GetOrders, PostOrders, PatchOrderStatus, Status
-from service.ordersservice import orders_from_db, orders_from_db_id
+from schemas.ordersschema import GetOrders, PostOrders, Status, Pagination
+from service.ordersservice import orders_from_db
 from schemas.usersschema import Roles
+from sqlalchemy import update
 
 orders = APIRouter(prefix="/orders", tags=["orders"])
 
 
 @orders.get("")
-def get_orders(db: Databasedep):
-    order = orders_from_db(db)
+def get_orders(db: Databasedep, pagination: Pagination = Depends()):
+    order = orders_from_db(db, pagination.limit, pagination.offset)
 
     return order
 
@@ -36,17 +37,17 @@ def create_orders(payload: PostOrders, db: Databasedep, token=Depends(validation
 def patch_orders(id: int, db: Databasedep, token=Depends(validation_jwt)):
     email, role = token
     if role != Roles.COURIER and role != Roles.SUPERADMIN:
-        raise HTTPException(401)
-    order = orders_from_db_id(id, db)
-    if order is None:
-        raise HTTPException(401, "Orders not found")
-    if order.status != Status.NEW:
-        raise HTTPException(401, "Возьмите другой заказ, этот заказ уже взяли")
+        raise HTTPException(403)
     id_courier = user_email(email, db)
-    order.courier_id = id_courier.id
-    order.status = Status.DELIVERING
-    db.add(order)
+    stmt = (
+        update(Ordersmodel)
+        .where(Ordersmodel.id == id, Ordersmodel.status == Status.NEW)
+        .values(status=Status.DELIVERING, courier_id=id_courier.id)
+        .returning(Ordersmodel)
+    )
+    exc = db.execute(stmt).scalar_one_or_none()
+    if exc is None:
+        raise HTTPException(404, "Такого заказа нет")
     db.commit()
-    db.refresh(order)
 
-    return order
+    return exc

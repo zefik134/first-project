@@ -1,14 +1,12 @@
 from database import Databasedep
-from schemas.usersschema import PostUsers, Users, LoginUsers, Roles
+from schemas.usersschema import PostUsers
 from sqlalchemy import select, or_
 from models.usermodel import Usersmodel
-from pydantic import BaseModel
 from pwdlib import PasswordHash
 from fastapi import HTTPException
 import jwt
 from datetime import datetime, timedelta, timezone
 from fastapi import Request, Response
-from typing import Annotated
 
 hash_pass = PasswordHash.recommended()
 EMAIL_ADMIN = ["mr.frekk@gmail.com", "ogrmr85@gmail.com"]
