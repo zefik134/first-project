@@ -7,12 +7,16 @@ from fastapi import HTTPException
 import jwt
 from datetime import datetime, timedelta, timezone
 from fastapi import Request, Response
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 hash_pass = PasswordHash.recommended()
-EMAIL_ADMIN = ["mr.frekk@gmail.com", "ogrmr85@gmail.com"]
+EMAIL_ADMIN = os.getenv("SUPERADMIN", "")
 
-SECRET_KEY = "secret_key"
-ALGORITHM = "HS256"
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+ALGORITHM = os.getenv("ALGORITHM", "")
 
 
 def create_jwt(user_id, email, role, response: Response):
@@ -54,8 +58,8 @@ def verify_password(plain_password: str, hash_password: str) -> bool:
     return hash_pass.verify(plain_password, hash_password)
 
 
-def all_user_from_db(db: Databasedep):
-    query = select(Usersmodel)
+def all_user_from_db(db: Databasedep, limit: int, offset: int):
+    query = select(Usersmodel).order_by().limit(limit).offset(offset)
     execute = db.execute(query)
     result = execute.scalars().all()
 

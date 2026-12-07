@@ -2,7 +2,6 @@ from fastapi import APIRouter, HTTPException, Depends, Response
 from database import Databasedep
 from schemas.usersschema import (
     PostUsers,
-    Users,
     LoginUsers,
     PatchPassword,
     PatchUsers,
@@ -24,13 +23,14 @@ from service.userservice import (
 from sqlalchemy import update
 from models.usermodel import Usersmodel
 from sqlalchemy.exc import IntegrityError
+from schemas.ordersschema import Pagination
 
 users = APIRouter(prefix="/users", tags=["users"])
 
 
 @users.get("/get_all")
-def users_get(db: Databasedep):
-    return all_user_from_db(db)
+def users_get(db: Databasedep, pagination: Pagination = Depends()):
+    return all_user_from_db(db, pagination.limit, pagination.offset)
 
 
 @users.post("/register", response_model=PostUsers)
@@ -48,6 +48,12 @@ def users_login(login: LoginUsers, db: Databasedep, response: Response):
     user_in_db = login_user(login.email, login.password, db)
     jwt = create_jwt(user_in_db.id, user_in_db.email, user_in_db.role, response)
     return jwt
+
+
+@users.delete("/logout")
+def users_logout(response: Response):
+    response.delete_cookie("access_token", httponly=True, samesite="lax")
+    return (204, "No content")
 
 
 @users.patch("/patch_data_user", response_model=PatchUsers)

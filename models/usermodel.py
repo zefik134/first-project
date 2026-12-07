@@ -18,7 +18,9 @@ class Usersmodel(Base):
     password: Mapped[str]
     phone_number: Mapped[str]
 
-    orders: Mapped[list["Ordersmodel"]] = relationship(back_populates="owners")
+    orders: Mapped[list["Ordersmodel"]] = relationship(
+        back_populates="owners", foreign_keys="Ordersmodel.user_id"
+    )
 
 
 class Ordersmodel(Base):
@@ -30,4 +32,6 @@ class Ordersmodel(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("Users.id"))
     courier_id: Mapped[int] = mapped_column(ForeignKey("Users.id"), nullable=True)
 
-    owners: Mapped["Usersmodel"] = relationship(back_populates="orders")
+    owners: Mapped["Usersmodel"] = relationship(
+        back_populates="orders", foreign_keys=[user_id]
+    )
