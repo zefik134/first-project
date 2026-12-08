@@ -7,7 +7,6 @@ REST API сервис для отслеживания и управления з
 * **Backend:** Python 3.11+, FastAPI
 * **База данных и ORM:** PostgreSQL, SQLAlchemy 2.0, Alembic (миграции)
 * **Валидация и безопасность:** Pydantic, PyJWT, pwdlib (хэширование паролей)
-* **Инфраструктура:** Docker, Docker Compose
 
 ## Основной функционал
 
