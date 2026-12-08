@@ -7,3 +7,4 @@ __pycache__/
 /DOCKERFILE
 /docker-compose.yml
 /.dockerignore
+/.vscode
