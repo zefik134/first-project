@@ -24,7 +24,7 @@ def create_orders(payload: PostOrders, db: Databasedep, token=Depends(validation
     user = user_email(email, db)
     if user is None:
         raise HTTPException(401, "Pls login")
-    if role == Roles.COURIER or Roles.COURIER:
+    if role != Roles.USER:
         raise HTTPException(403, "Создать заказ  могут только обычные юзеры")
     order = Ordersmodel(name=payload.name, user_id=user.id)
 
@@ -75,7 +75,6 @@ def finish_orders(id: int, db: Databasedep, token=Depends(validation_jwt)):
     if order is None:
         raise HTTPException(404, "Заказа нет")
     db.commit()
-    db.refresh(order)
     return order
 
 

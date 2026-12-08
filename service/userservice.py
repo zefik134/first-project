@@ -16,7 +16,7 @@ hash_pass = PasswordHash.recommended()
 EMAIL_ADMIN = os.getenv("SUPERADMIN", "")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
-ALGORITHM = os.getenv("ALGORITHM", "")
+ALGORITHM = os.getenv("ALGORITHM", "HS256")
 
 
 def create_jwt(user_id, email, role, response: Response):
@@ -102,9 +102,9 @@ def login_user(email, password, db: Databasedep):
     result = execute.scalar()
 
     if result is None:
-        raise HTTPException(401, "Неверная почта")
+        raise HTTPException(401, "Неверная почта или пароль")
     if not verify_password(password, result.password):
-        raise HTTPException(401, "Неверный пароль")
+        raise HTTPException(401, "Неверная почта или пароль")
 
     return result
 

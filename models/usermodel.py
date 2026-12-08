@@ -28,8 +28,10 @@ class Ordersmodel(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str]
-    status: Mapped[str] = mapped_column(default=Status.NEW, server_default=Status.NEW)
-    user_id: Mapped[int] = mapped_column(ForeignKey("Users.id"))
+    status: Mapped[str] = mapped_column(
+        default=Status.NEW.value, server_default=Status.NEW.value
+    )
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("Users.id"))
     courier_id: Mapped[int] = mapped_column(ForeignKey("Users.id"), nullable=True)
 
     owners: Mapped["Usersmodel"] = relationship(

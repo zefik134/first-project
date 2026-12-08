@@ -7,6 +7,7 @@ from schemas.usersschema import (
     PatchUsers,
     PatchRole,
     Roles,
+    Users,
 )
 from service.userservice import (
     user_from_db,
@@ -16,7 +17,6 @@ from service.userservice import (
     create_jwt,
     user_email,
     validation_jwt,
-    user_for_patch_name,
     verify_password,
     hashed_password,
 )
@@ -33,7 +33,7 @@ def users_get(db: Databasedep, pagination: Pagination = Depends()):
     return all_user_from_db(db, pagination.limit, pagination.offset)
 
 
-@users.post("/register", response_model=PostUsers)
+@users.post("/register", response_model=Users)
 def users_post(payload: PostUsers, db: Databasedep):
     user_email_and_username = user_from_db(payload.email, payload.username, db)
     if user_email_and_username is not None:
@@ -56,18 +56,12 @@ def users_logout(response: Response):
     return (204, "No content")
 
 
-@users.patch("/patch_data_user", response_model=PatchUsers)
+@users.patch("/patch_data_user", response_model=Users)
 def patch_user(payload: PatchUsers, db: Databasedep, token=Depends(validation_jwt)):
     email, _ = token
     current_email = user_email(email, db)
 
-    validate = user_for_patch_name(payload.username, db)
-
-    if validate is not None and current_email.username != payload.username:
-        raise HTTPException(401, "Такой пользователь уже есть")
-
     slovar = payload.model_dump(exclude_unset=True)
-
     for key, value in slovar.items():
         setattr(current_email, key, value)
     try:
@@ -79,17 +73,17 @@ def patch_user(payload: PatchUsers, db: Databasedep, token=Depends(validation_jw
     return current_email
 
 
-@users.patch("/password", response_model=PostUsers)
+@users.patch("/password", response_model=Users)
 def password_patch(
     payload: PatchPassword, db: Databasedep, token=Depends(validation_jwt)
 ):
     email, _ = token
     current_email = user_email(email, db)
-    if payload.password is not None:
-        if not verify_password(payload.password, current_email.password):
-            raise HTTPException(401, "Неправильный пароль")
-    if payload.password is not None:
-        current_email.password = hashed_password(payload.new_password)
+    if payload.password == payload.new_password:
+        raise HTTPException(400, "Новый пароль должен отличаться")
+    if not verify_password(payload.password, current_email.password):
+        raise HTTPException(401, "Неправильный пароль")
+    current_email.password = hashed_password(payload.new_password)
 
     db.commit()
     db.refresh(current_email)

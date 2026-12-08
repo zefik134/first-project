@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 __pycache__/
 *.py[cod]
+/DOCKERFILE
+/docker-compose.yml
+/.dockerignore
