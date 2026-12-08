@@ -13,7 +13,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 hash_pass = PasswordHash.recommended()
-EMAIL_ADMIN = os.getenv("SUPERADMIN", "")
+EMAIL_ADMIN = {
+    email.strip() for email in os.getenv("SUPERADMIN", "").split(",") if email.strip()
+}
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
