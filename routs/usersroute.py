@@ -38,7 +38,7 @@ def users_post(payload: PostUsers, db: Databasedep):
     user_email_and_username = user_from_db(payload.email, payload.username, db)
     if user_email_and_username is not None:
         raise HTTPException(
-            401, "Bad request(пользователь с таким ником или почтой уже есть)"
+            409, "Bad request(пользователь с таким ником или почтой уже есть)"
         )
     return register_in_db(payload, db)
 
@@ -50,10 +50,10 @@ def users_login(login: LoginUsers, db: Databasedep, response: Response):
     return jwt
 
 
-@users.delete("/logout")
+@users.delete("/logout", status_code=204)
 def users_logout(response: Response):
     response.delete_cookie("access_token", httponly=True, samesite="lax")
-    return (204, "No content")
+    return None
 
 
 @users.patch("/patch_data_user", response_model=Users)

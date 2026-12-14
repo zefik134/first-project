@@ -61,18 +61,9 @@ def verify_password(plain_password: str, hash_password: str) -> bool:
 
 
 def all_user_from_db(db: Databasedep, limit: int, offset: int):
-    query = select(Usersmodel).order_by().limit(limit).offset(offset)
+    query = select(Usersmodel).order_by(Usersmodel.id).limit(limit).offset(offset)
     execute = db.execute(query)
     result = execute.scalars().all()
-
-    return result
-
-
-def user_for_patch_name(username, db: Databasedep):
-    query = select(Usersmodel).where(Usersmodel.username == username)
-
-    execute = db.execute(query)
-    result = execute.scalar()
 
     return result
 
