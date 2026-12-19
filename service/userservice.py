@@ -10,7 +10,7 @@ from fastapi import Request, Response
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 hash_pass = PasswordHash.recommended()
 EMAIL_ADMIN = {
